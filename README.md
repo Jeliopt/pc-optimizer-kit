@@ -19,8 +19,8 @@ Kit de auditoría y optimización para Windows 10/11.
 
 ## Documentación
 
-- [AGENTS.md](AGENTS.md) — guía para agentes y contribuidores.
-- Spec de diseño: `.superpowers/sdd/2026-11-29-pc-optimizer-kit-core/`
+- [AGENTS.md](AGENTS.md) — guía para agentes y contribuidores (se añade en la Tarea 9).
+- [docs/design.md](docs/design.md) — diseño del kit (se añade en la Tarea 9).
 
 ## Licencia
 
