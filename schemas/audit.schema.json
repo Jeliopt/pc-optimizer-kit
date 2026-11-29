@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pc-optimizer-kit.local/schemas/audit.schema.json",
+  "title": "PC Optimizer Kit audit result",
+  "description": "Documental schema for the read-only audit produced by scripts/Invoke-Audit.ps1. Field names are English and stable; this file is documentation only (no external validator is run).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "generatedAt",
+    "toolVersion",
+    "errors",
+    "notes",
+    "computer",
+    "os",
+    "cpu",
+    "gpus",
+    "memory",
+    "storage",
+    "battery",
+    "display",
+    "drivers",
+    "startup",
+    "power",
+    "security",
+    "peripherals"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "description": "Schema version of this document.",
+      "const": "1.0"
+    },
+    "kind": {
+      "type": "string",
+      "description": "Document kind.",
+      "const": "audit"
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "ISO 8601 timestamp of generation.",
+      "format": "date-time"
+    },
+    "toolVersion": {
+      "type": "string",
+      "description": "Version of the kit that produced this document."
+    },
+    "errors": {
+      "type": "array",
+      "description": "Recoverable errors collected while gathering data.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "message": { "type": "string" }
+        },
+        "required": ["source", "message"]
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "Human-facing notes (for example, drivers skipped with -SkipSlow).",
+      "items": { "type": "string" }
+    },
+    "computer": {
+      "type": "object",
+      "description": "Computer system summary.",
+      "properties": {
+        "manufacturer": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "systemType": { "type": ["integer", "null"] },
+        "isLaptop": { "type": ["boolean", "null"] }
+      }
+    },
+    "os": {
+      "type": "object",
+      "description": "Operating system summary.",
+      "properties": {
+        "caption": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] },
+        "build": { "type": ["string", "null"] },
+        "displayVersion": { "type": ["string", "null"] },
+        "architecture": { "type": ["string", "null"] },
+        "uptimeHours": { "type": ["number", "null"] }
+      }
+    },
+    "cpu": {
+      "type": "object",
+      "description": "CPU summary.",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "cores": { "type": ["integer", "null"] },
+        "threads": { "type": ["integer", "null"] },
+        "maxClockMhz": { "type": ["integer", "null"] }
+      }
+    },
+    "gpus": {
+      "type": "array",
+      "description": "Graphics adapters. Always an array, even when empty.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "driverVersion": { "type": ["string", "null"] },
+          "driverDate": { "type": ["string", "null"] },
+          "vramMb": { "type": ["integer", "null"] },
+          "status": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "description": "Physical memory summary.",
+      "properties": {
+        "totalGb": { "type": ["number", "null"] },
+        "freeGb": { "type": ["number", "null"] },
+        "usedPercent": { "type": ["number", "null"] },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot": { "type": ["string", "null"] },
+              "capacityGb": { "type": ["number", "null"] },
+              "speedMhz": { "type": ["integer", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "Storage summary.",
+      "properties": {
+        "volumes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "driveLetter": { "type": ["string", "null"] },
+              "label": { "type": ["string", "null"] },
+              "fileSystem": { "type": ["string", "null"] },
+              "sizeGb": { "type": ["number", "null"] },
+              "freeGb": { "type": ["number", "null"] },
+              "health": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "physicalDisks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "friendlyName": { "type": ["string", "null"] },
+              "mediaType": { "type": ["string", "null"] },
+              "busType": { "type": ["string", "null"] },
+              "sizeGb": { "type": ["number", "null"] },
+              "health": { "type": ["string", "null"] },
+              "operationalStatus": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "battery": {
+      "type": "object",
+      "description": "Battery summary. present=false when no battery is installed.",
+      "properties": {
+        "present": { "type": ["boolean", "null"] },
+        "chargePercent": { "type": ["integer", "null"] },
+        "status": { "type": ["string", "null"] }
+      }
+    },
+    "display": {
+      "type": "object",
+      "description": "Display summary.",
+      "properties": {
+        "monitors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "primary": {
+          "type": ["object", "null"],
+          "properties": {
+            "adapter": { "type": ["string", "null"] },
+            "widthPx": { "type": ["integer", "null"] },
+            "heightPx": { "type": ["integer", "null"] },
+            "refreshHz": { "type": ["integer", "null"] }
+          }
+        }
+      }
+    },
+    "drivers": {
+      "type": "array",
+      "description": "Signed driver inventory. Always an array; empty when -SkipSlow is used.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "deviceName": { "type": ["string", "null"] },
+          "driverVersion": { "type": ["string", "null"] },
+          "driverDate": { "type": ["string", "null"] },
+          "provider": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "startup": {
+      "type": "array",
+      "description": "Startup command inventory. Commands have the user profile redacted.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "command": { "type": ["string", "null"] },
+          "location": { "type": ["string", "null"] },
+          "user": { "type": ["string", "null"] },
+          "state": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "power": {
+      "type": "object",
+      "description": "Power plan summary.",
+      "properties": {
+        "activeScheme": { "type": ["string", "null"] },
+        "activeSchemeGuid": { "type": ["string", "null"] },
+        "acOverlay": { "type": ["string", "null"] },
+        "dcOverlay": { "type": ["string", "null"] }
+      }
+    },
+    "security": {
+      "type": "object",
+      "description": "Security posture summary (read-only).",
+      "properties": {
+        "defender": {
+          "type": ["object", "null"],
+          "properties": {
+            "enabled": { "type": ["boolean", "null"] },
+            "realTimeProtection": { "type": ["boolean", "null"] }
+          }
+        },
+        "vbs": {
+          "type": ["object", "null"],
+          "properties": {
+            "available": { "type": ["boolean", "null"] },
+            "status": { "type": ["integer", "null"] },
+            "servicesRunning": { "type": "array" },
+            "note": { "type": ["string", "null"] }
+          }
+        },
+        "hvci": { "type": ["boolean", "null"] },
+        "bitlocker": {
+          "type": ["object", "null"],
+          "properties": {
+            "available": { "type": ["boolean", "null"] },
+            "volumes": { "type": "array" }
+          }
+        },
+        "notes": { "type": "array" }
+      }
+    },
+    "peripherals": {
+      "type": "object",
+      "description": "Peripherals summary.",
+      "properties": {
+        "keyboards": { "type": "array" },
+        "mice": { "type": "array" },
+        "mouseSettings": { "type": ["object", "null"] },
+        "keyboardSettings": { "type": ["object", "null"] }
+      }
+    }
+  },
+  "additionalProperties": false
+}
