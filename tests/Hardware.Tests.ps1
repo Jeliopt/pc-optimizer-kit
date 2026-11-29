@@ -45,11 +45,30 @@ Describe 'Hardware audit' {
             $b.status | Should -Be 'ac'
         }
 
-        It 'mapea BatteryStatus 1 a discharging y 4 a unknown' {
-            $script:Cim['Win32_Battery'] = [pscustomobject]@{ EstimatedChargeRemaining = 50; BatteryStatus = 1 }
-            (Get-PcokBattery).status | Should -Be 'discharging'
+        It 'mapea BatteryStatus según la tabla completa' {
+            $expected = @{
+                1 = 'discharging'; 2 = 'ac'; 3 = 'charged'; 4 = 'low'; 5 = 'critical'
+                6 = 'charging'; 7 = 'charging'; 8 = 'charging'; 9 = 'charging'
+                10 = 'unknown'; 11 = 'unknown'; 0 = 'unknown'; 12 = 'unknown'
+            }
+            foreach ($code in $expected.Keys) {
+                $script:Cim['Win32_Battery'] = [pscustomobject]@{ EstimatedChargeRemaining = 50; BatteryStatus = $code }
+                (Get-PcokBattery).status | Should -Be $expected[$code] -Because "BatteryStatus=$code"
+            }
+        }
+
+        It 'BatteryStatus 4 y 5 mapean a low y critical' {
             $script:Cim['Win32_Battery'] = [pscustomobject]@{ EstimatedChargeRemaining = 5; BatteryStatus = 4 }
-            (Get-PcokBattery).status | Should -Be 'unknown'
+            (Get-PcokBattery).status | Should -Be 'low'
+            $script:Cim['Win32_Battery'] = [pscustomobject]@{ EstimatedChargeRemaining = 2; BatteryStatus = 5 }
+            (Get-PcokBattery).status | Should -Be 'critical'
+        }
+
+        It 'BatteryStatus 6 a 9 mapean a charging' {
+            foreach ($code in 6..9) {
+                $script:Cim['Win32_Battery'] = [pscustomobject]@{ EstimatedChargeRemaining = 60; BatteryStatus = $code }
+                (Get-PcokBattery).status | Should -Be 'charging' -Because "BatteryStatus=$code"
+            }
         }
     }
 

@@ -27,7 +27,13 @@ function Get-PcokBattery {
             status        = switch ([int]$b.BatteryStatus) {
                 1 { 'discharging' }
                 2 { 'ac' }
-                3 { 'charging' }
+                3 { 'charged' }
+                4 { 'low' }
+                5 { 'critical' }
+                6 { 'charging' }
+                7 { 'charging' }
+                8 { 'charging' }
+                9 { 'charging' }
                 default { 'unknown' }
             }
         }
