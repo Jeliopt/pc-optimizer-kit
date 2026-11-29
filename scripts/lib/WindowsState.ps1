@@ -56,8 +56,15 @@ function Resolve-PcokStartupState {
         if ($Location -match 'Startup') {
             $hive = if ($Location -match 'Common') { 'HKLM' } else { 'HKCU' }
             $map = $Approved["$hive`:StartupFolder"]
-            if ($null -eq $map -or -not $map.ContainsKey($Name)) { return 'enabled' }
-            return ConvertTo-PcokStartupState -Bytes $map[$Name]
+            $value = $null
+            foreach ($candidate in @($Name, ($Name + '.lnk'), ($Name -replace '(?i)\.lnk$', ''))) {
+                if ($null -ne $map -and $map.ContainsKey($candidate)) {
+                    $value = $map[$candidate]
+                    break
+                }
+            }
+            if ($null -eq $value) { return 'enabled' }
+            return ConvertTo-PcokStartupState -Bytes $value
         }
         return 'enabled'
     }

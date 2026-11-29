@@ -168,6 +168,30 @@ Describe 'Windows state audit' {
             (Get-PcokStartup)[0].state | Should -Be 'enabled'
         }
 
+        It 'Startup folder value Foo.lnk matches entry named Foo' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Foo'
+                Command  = 'C:\Foo\foo.exe'
+                Location = 'Startup'
+                User     = 'abydi'
+            }
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
+                [pscustomobject]@{ 'Foo.lnk' = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'disabled'
+        }
+
+        It 'Startup folder value Foo matches entry named Foo.lnk' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Foo.lnk'
+                Command  = 'C:\Foo\foo.exe'
+                Location = 'Startup'
+                User     = 'abydi'
+            }
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
+                [pscustomobject]@{ Foo = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'enabled'
+        }
+
         It 'access denied on Win32_StartupCommand returns empty array and records error' {
             $script:CimFail = @('Win32_StartupCommand')
             $r = New-PcokResult -Kind 'windows-state'
