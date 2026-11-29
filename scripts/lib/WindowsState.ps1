@@ -8,13 +8,24 @@ function Resolve-PcokWindowsStateResult {
 
 function ConvertTo-PcokStartupState {
     param([object]$Bytes)
-    if ($null -eq $Bytes) { return 'unknown' }
+    if ($null -eq $Bytes) { return 'enabled' }
     $first = [int]$Bytes[0]
     switch ($first) {
         2 { 'enabled' }
+        6 { 'enabled' }
         3 { 'disabled' }
         default { 'unknown' }
     }
+}
+
+function ConvertTo-PcokStartupCommand {
+    param([string]$Command)
+    if ($null -eq $Command) { return $null }
+    $profile = $env:USERPROFILE
+    if ($profile) {
+        $Command = $Command -replace [regex]::Escape($profile), '%USERPROFILE%'
+    }
+    return $Command
 }
 
 function ConvertTo-PcokStartupLocation {
@@ -39,11 +50,12 @@ function Resolve-PcokStartupState {
         [string]$Name,
         [hashtable]$Approved
     )
-    if ($null -eq $Location -or $Location -notmatch 'Run') { return 'unknown' }
+    if ($null -eq $Location) { return 'unknown' }
+    if ($Location -notmatch 'Run') { return 'enabled' }
     $hive = if ($Location -match 'HKCU|HKU') { 'HKCU' } else { 'HKLM' }
     $sub  = if ($Location -match 'Run32|Wow6432Node') { 'Run32' } else { 'Run' }
     $map = $Approved["$hive`:$sub"]
-    if ($null -eq $map -or -not $map.ContainsKey($Name)) { return 'unknown' }
+    if ($null -eq $map -or -not $map.ContainsKey($Name)) { return 'enabled' }
     ConvertTo-PcokStartupState -Bytes $map[$Name]
 }
 
@@ -80,7 +92,7 @@ function Get-PcokStartup {
             $location = ConvertTo-PcokStartupLocation -Location $r.Location
             $startup += [pscustomobject]@{
                 name     = $r.Name
-                command  = $r.Command
+                command  = ConvertTo-PcokStartupCommand -Command $r.Command
                 location = $location
                 user     = ConvertTo-PcokStartupUser -Location $r.Location
                 state    = Resolve-PcokStartupState -Location $location -Name $r.Name -Approved $approved

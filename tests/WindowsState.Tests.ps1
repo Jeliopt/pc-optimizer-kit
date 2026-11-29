@@ -74,7 +74,7 @@ Describe 'Windows state audit' {
             (Get-PcokStartup)[0].state | Should -Be 'disabled'
         }
 
-        It 'startup without a StartupApproved entry is unknown' {
+        It 'startup without a StartupApproved entry is enabled (default)' {
             $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
                 Name     = 'Medal'
                 Command  = 'C:\Medal\Medal.exe'
@@ -83,7 +83,47 @@ Describe 'Windows state audit' {
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ SomethingElse = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'enabled'
+        }
+
+        It 'StartupApproved first byte 6 means enabled' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'SecurityHealth'
+                Command  = '%windir%\system32\SecurityHealthSystray.exe'
+                Location = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+                User     = 'Public'
+            }
+            $script:ItemProps['HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
+                [pscustomobject]@{ SecurityHealth = [byte[]](6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'enabled'
+        }
+
+        It 'unknown StartupApproved first byte means unknown' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Mystery'
+                Command  = 'C:\Mystery\mystery.exe'
+                Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+                User     = 'abydi'
+            }
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
+                [pscustomobject]@{ Mystery = [byte[]](7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
             (Get-PcokStartup)[0].state | Should -Be 'unknown'
+        }
+
+        It 'redacts the current user profile path in the command (case-insensitive)' {
+            $profile = $env:USERPROFILE
+            $lowerProfile = $profile.ToLowerInvariant()
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Discord'
+                Command  = '"' + $lowerProfile + '\AppData\Local\Discord\Discord.exe" --start'
+                Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+                User     = 'abydi'
+            }
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
+                [pscustomobject]@{ Discord = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            $rows = Get-PcokStartup
+            $rows[0].command | Should -Be '"%USERPROFILE%\AppData\Local\Discord\Discord.exe" --start'
+            $rows[0].command | Should -Not -Match ([regex]::Escape($profile))
         }
 
         It 'access denied on Win32_StartupCommand returns empty array and records error' {
