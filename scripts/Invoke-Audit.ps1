@@ -34,7 +34,12 @@ try {
 
     if ($SkipSlow) {
         $result.drivers = @()
-        $result.notes += 'Drivers audit skipped (-SkipSlow).'
+        if ($Language -eq 'es') {
+            $result.notes += 'Auditoría de controladores omitida (-SkipSlow).'
+        }
+        else {
+            $result.notes += 'Drivers audit skipped (-SkipSlow).'
+        }
     }
     else {
         $result.drivers = Get-PcokDrivers -Result $result
@@ -63,10 +68,10 @@ try {
 catch {
     $message = $_.Exception.Message
     if ($Language -eq 'es') {
-        Write-Error "Error fatal de la auditoría: $message"
+        Write-Error -ErrorAction Continue "Error fatal de la auditoría: $message"
     }
     else {
-        Write-Error "Fatal audit error: $message"
+        Write-Error -ErrorAction Continue "Fatal audit error: $message"
     }
     exit 1
 }

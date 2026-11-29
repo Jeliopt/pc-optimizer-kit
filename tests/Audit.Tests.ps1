@@ -13,7 +13,7 @@ Describe 'Invoke-Audit (read-only integration)' {
         $script:MdPath = Join-Path $script:Out 'audit.md'
         $script:JsonRaw = Get-Content $script:JsonPath -Raw
         $script:Json = $script:JsonRaw | ConvertFrom-Json
-        $script:Md = Get-Content $script:MdPath -Raw
+        $script:Md = Get-Content $script:MdPath -Raw -Encoding UTF8
     }
 
     It 'exits with code 0' {
@@ -43,6 +43,11 @@ Describe 'Invoke-Audit (read-only integration)' {
         $bytes[0] | Should -Not -Be 0xEF
     }
 
+    It 'writes audit.md as UTF-8 without BOM' {
+        $bytes = [IO.File]::ReadAllBytes($script:MdPath)
+        $bytes[0] | Should -Not -Be 0xEF
+    }
+
     It 'skips drivers when -SkipSlow is set' {
         ($script:Json.drivers -is [System.Array]) | Should -BeTrue
         $script:Json.drivers.Count | Should -Be 0
@@ -68,7 +73,7 @@ Describe 'Invoke-Audit -Language es' {
         $script:EsOut = Join-Path $TestDrive 'audit-es'
         & $script:InvokeAudit -OutputPath $script:EsOut -SkipSlow -Language es
         $script:EsExit = $LASTEXITCODE
-        $script:EsMd = Get-Content (Join-Path $script:EsOut 'audit.md') -Raw
+        $script:EsMd = Get-Content (Join-Path $script:EsOut 'audit.md') -Raw -Encoding UTF8
     }
 
     It 'exits with code 0' {
@@ -79,6 +84,22 @@ Describe 'Invoke-Audit -Language es' {
         $script:EsMd | Should -Match '(?im)^#+ +Resumen'
         $script:EsMd | Should -Match '(?im)^#+ +Almacenamiento'
         $script:EsMd | Should -Match '(?im)^#+ +Limitaciones'
+    }
+
+    It 'localizes the -SkipSlow note in Spanish' {
+        $script:EsMd | Should -Match 'controladores omitida'
+        $script:EsMd | Should -Not -Match 'Drivers audit skipped'
+    }
+}
+
+Describe 'Invoke-Audit fatal error path' {
+    It 'exits with code 1 and reports a clear error when the output path is invalid' {
+        $blocked = Join-Path $TestDrive 'blocked'
+        Set-Content -Path $blocked -Value 'not a directory'
+        $captured = & $script:InvokeAudit -OutputPath $blocked -SkipSlow 2>&1
+        $LASTEXITCODE | Should -Be 1
+        $messages = @($captured | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { $_.Exception.Message })
+        ($messages -join ' ') | Should -Match 'Fatal audit error'
     }
 }
 
