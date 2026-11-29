@@ -1,0 +1,5 @@
+reports/*
+!reports/.gitkeep
+tools/downloads/*
+*.log
+.DS_Store
