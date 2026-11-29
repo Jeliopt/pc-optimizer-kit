@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-29",
+  "tools": [
+    {
+      "id": "throttlestop",
+      "name": "ThrottleStop",
+      "version": "9.7",
+      "publisher": "TechPowerUp / Kevin Glynn",
+      "license": "freeware",
+      "officialUrl": "https://www.techpowerup.com/download/techpowerup-throttlestop/",
+      "sha256": "D83D3EDBD037A926D9319C6F4DB62F84657A39D47BD4FAE5FA26F692790E800D",
+      "verified": true,
+      "platforms": ["windows-10", "windows-11"],
+      "purpose": "Monitorizar y ajustar limitaciones de CPU (throttling) en portátiles.",
+      "automation": "manual",
+      "notes": "Hash verificado frente a la descarga oficial. No ejecutar si el hash no coincide."
+    },
+    {
+      "id": "hwinfo",
+      "name": "HWiNFO",
+      "version": "8.60",
+      "publisher": "Martin Malik, REALiX s.r.o.",
+      "license": "freeware (uso no comercial); Pro para uso comercial",
+      "officialUrl": "https://www.hwinfo.com/download/",
+      "sha256": null,
+      "verified": false,
+      "platforms": ["windows-10", "windows-11"],
+      "purpose": "Inventario y sensores de hardware (temperaturas, voltajes, frecuencias).",
+      "automation": "manual",
+      "notes": "Versión comprobada en la página oficial al construir el manifest; hash pendiente de verificar en Plan 3."
+    },
+    {
+      "id": "occt",
+      "name": "OCCT",
+      "version": "17.2.3",
+      "publisher": "OCBase",
+      "license": "freeware (edición Personal); Pro de pago",
+      "officialUrl": "https://www.ocbase.com/",
+      "sha256": null,
+      "verified": false,
+      "platforms": ["windows-10", "windows-11"],
+      "purpose": "Pruebas de estabilidad y estrés de CPU/GPU/fuente.",
+      "automation": "manual",
+      "notes": "Versión comprobada en la página oficial al construir el manifest; hash pendiente de verificar en Plan 3. La edición gratuita limita las pruebas a una hora."
+    },
+    {
+      "id": "cinebench",
+      "name": "Cinebench",
+      "version": "2024",
+      "publisher": "Maxon",
+      "license": "freeware",
+      "officialUrl": "https://www.maxon.net/en/cinebench",
+      "sha256": null,
+      "verified": false,
+      "platforms": ["windows-10", "windows-11"],
+      "purpose": "Benchmark de rendimiento de CPU antes y después de los cambios.",
+      "automation": "manual",
+      "notes": "Hash pendiente de verificar en Plan 3."
+    }
+  ]
+}
