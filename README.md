@@ -1,27 +1,33 @@
 # PC Optimizer Kit
 
-Kit de auditoría y optimización para Windows 10/11.
+Kit de auditoría y optimización para Windows 10/11. / Audit and optimization kit for Windows 10/11.
 
-**Estado:** Plan 1 — core read-only. Esta fase solo lee el estado del equipo y genera reportes; no modifica el registro, servicios, configuración de energía ni aplicaciones instaladas.
+**Estado / Status:** Plan 1 — core read-only. Esta fase solo lee el estado del equipo y genera reportes; no modifica el registro, servicios, configuración de energía ni aplicaciones instaladas. / Plan 1 — read-only core. This phase only reads machine state and produces reports; it does not change the registry, services, power settings or installed apps.
 
-## Requisitos
+## Empezar / Start here
+
+- [START-HERE.md](START-HERE.md) — guía de 10 minutos, solo lectura / 10-minute read-only guide.
+
+## Requisitos / Requirements
 
 - Windows 10 o 11
 - PowerShell 5.1 o superior
 - Sin módulos externos ni binarios de terceros
 
-## Comandos
+## Documentación / Documentation
 
-> Roadmap: estos scripts aún no existen.
+- [AGENTS.md](AGENTS.md) — contrato canónico para agentes (inglés) / canonical contract for agents (English).
+- [AGENTS.es.md](AGENTS.es.md) — contrato canónico para agentes (español) / canonical contract for agents (Spanish).
+- [docs/design.md](docs/design.md) — especificación de diseño aprobada / approved design spec.
+- [docs/en/00-principles.md](docs/en/00-principles.md) — documentación en inglés / English documentation.
+- [docs/es/00-principles.md](docs/es/00-principles.md) — documentación en español / Spanish documentation.
 
-- `Invoke-Audit.ps1` — auditoría de solo lectura del equipo (roadmap).
-- `Invoke-Baseline.ps1` — captura de línea base del equipo (roadmap).
+## Comandos / Commands
 
-## Documentación
+- `scripts/Invoke-Audit.ps1` — auditoría de solo lectura del equipo / read-only machine audit.
+- `scripts/Invoke-Baseline.ps1` — captura de línea base del equipo / machine baseline capture.
+- `scripts/New-Report.ps1` — informe antes/después / before/after report.
 
-- [AGENTS.md](AGENTS.md) — guía para agentes y contribuidores (se añade en la Tarea 9).
-- [docs/design.md](docs/design.md) — diseño del kit (se añade en la Tarea 9).
+## Licencia / License
 
-## Licencia
-
-MIT. Ver [LICENSE](LICENSE).
+MIT. Ver [LICENSE](LICENSE). / See [LICENSE](LICENSE).
