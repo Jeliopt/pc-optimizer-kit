@@ -65,12 +65,13 @@ Describe 'Temperature probe' {
             $t.gpu.powerW | Should -BeNullOrEmpty
         }
 
-        It 'fallo de nvidia-smi registra error sin lanzar' {
+        It 'fallo de nvidia-smi va a notes sin lanzar ni agregar errores' {
             $script:NvidiaFail = $true
-            $r = New-PcokResult -Kind 'temperatures'
-            { Get-PcokTemperatures -Result $r } | Should -Not -Throw
-            $r.errors.Count | Should -Be 1
-            $r.errors[0].source | Should -Be 'Temperatures.NvidiaSmi'
+            Mock Add-PcokError {}
+            { Get-PcokTemperatures } | Should -Not -Throw
+            $t = Get-PcokTemperatures
+            ($t.notes -join ' ') | Should -Match 'nvidia-smi fallo'
+            Should -Invoke Add-PcokError -Times 0
         }
     }
 
@@ -84,12 +85,18 @@ Describe 'Temperature probe' {
             $t.source | Should -Match 'wmi'
         }
 
-        It 'fallo de WMI registra error sin lanzar' {
+        It 'acceso denegado a WMI da available=false, notes no vacias y errors vacio' {
             $script:ThermalFail = $true
+            Mock Add-PcokError {}
+            { Get-PcokTemperatures } | Should -Not -Throw
+            $t = Get-PcokTemperatures
+            $t.available | Should -BeFalse
+            $t.notes.Count | Should -BeGreaterThan 0
+            ($t.notes -join ' ') | Should -Match 'MSAcpi_ThermalZoneTemperature no disponible'
+            Should -Invoke Add-PcokError -Times 0
             $r = New-PcokResult -Kind 'temperatures'
-            { Get-PcokTemperatures -Result $r } | Should -Not -Throw
-            $r.errors.Count | Should -Be 1
-            $r.errors[0].source | Should -Be 'Temperatures.WmiThermalZone'
+            $r.temperatures = $t
+            $r.errors.Count | Should -Be 0
         }
     }
 
@@ -105,11 +112,26 @@ Describe 'Temperature probe' {
 }
 
 Describe 'Get-Temperatures.ps1' {
+    BeforeAll {
+        $script:TempScript = Join-Path $PSScriptRoot '../scripts/Get-Temperatures.ps1'
+    }
+
     It 'imprime JSON valido y sale con 0 aunque no haya sensores' {
-        $script = Join-Path $PSScriptRoot '../scripts/Get-Temperatures.ps1'
-        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $script
+        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $script:TempScript
         $LASTEXITCODE | Should -Be 0
         $json = ($out | Out-String) | ConvertFrom-Json
+        $json.kind | Should -Be 'temperatures'
+        $json.temperatures.available | Should -BeIn @($true, $false)
+    }
+
+    It '-OutputPath escribe UTF-8 sin BOM y JSON valido' {
+        $path = Join-Path $TestDrive 'temps out/temperatures.json'
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $script:TempScript -OutputPath $path
+        $LASTEXITCODE | Should -Be 0
+        Test-Path -LiteralPath $path | Should -BeTrue
+        $bytes = [IO.File]::ReadAllBytes($path)
+        $bytes[0] | Should -Not -Be 0xEF
+        $json = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
         $json.kind | Should -Be 'temperatures'
         $json.temperatures.available | Should -BeIn @($true, $false)
     }

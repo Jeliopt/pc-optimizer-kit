@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [string]$OutputPath
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -8,6 +10,14 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/Temperatures.ps1"
 
 $result = New-PcokResult -Kind 'temperatures'
-$result.temperatures = Get-PcokTemperatures -Result $result
+$result.temperatures = Get-PcokTemperatures
 
-$result | ConvertTo-Json -Depth 20
+if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+    $target = if ([IO.Path]::IsPathRooted($OutputPath)) { $OutputPath } else { Join-Path (Get-Location) $OutputPath }
+    Write-PcokJson -InputObject $result -Path ([IO.Path]::GetFullPath($target)) | Out-Null
+    return
+}
+
+$json = $result | ConvertTo-Json -Depth 20
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+[Console]::Out.Write($json)

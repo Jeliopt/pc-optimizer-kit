@@ -18,42 +18,45 @@ function Get-PcokNvidiaSmiOutput {
 }
 
 function Get-PcokTemperatures {
-    param([object]$Result)
-    if ($null -eq $Result) { $Result = New-PcokResult -Kind 'temperatures' }
     $cpu = $null
     $gpu = $null
     $sources = @()
+    $notes = @()
 
     try {
         $line = @(Get-PcokNvidiaSmiOutput) | Select-Object -First 1
-        if ($line) {
-            $fields = @(([string]$line) -split ',' | ForEach-Object { $_.Trim() })
-            $gpuTemp = ConvertTo-PcokTempNumber $fields[1]
-            if ($null -ne $gpuTemp) {
-                $gpu = [ordered]@{
-                    name     = $fields[0]
-                    tempC    = $gpuTemp
-                    powerW   = ConvertTo-PcokTempNumber $fields[2]
-                    clockMhz = ConvertTo-PcokTempNumber $fields[3]
-                }
-                $sources += 'nvidia-smi'
+        $fields = if ($line) { @(([string]$line) -split ',' | ForEach-Object { $_.Trim() }) } else { @() }
+        $gpuTemp = if ($fields.Count -ge 2) { ConvertTo-PcokTempNumber $fields[1] } else { $null }
+        if ($null -ne $gpuTemp) {
+            $gpu = [ordered]@{
+                name     = $fields[0]
+                tempC    = $gpuTemp
+                powerW   = ConvertTo-PcokTempNumber $fields[2]
+                clockMhz = ConvertTo-PcokTempNumber $fields[3]
             }
+            $sources += 'nvidia-smi'
+        }
+        else {
+            $notes += 'nvidia-smi no disponible o sin lectura de GPU.'
         }
     }
     catch {
-        Add-PcokError -Result $Result -Source 'Temperatures.NvidiaSmi' -Message $_.Exception.Message
+        $notes += "nvidia-smi fallo: $($_.Exception.Message)"
     }
 
     try {
         $zones = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSAcpi_ThermalZoneTemperature)
         $temps = @($zones | Where-Object { $_.CurrentTemperature } | ForEach-Object { ([double]$_.CurrentTemperature / 10) - 273.15 })
-        if ($temps.Count -gt 0 -and $null -eq $cpu) {
+        if ($temps.Count -gt 0) {
             $cpu = [ordered]@{ tempC = [math]::Round(($temps | Measure-Object -Maximum).Maximum, 1) }
             $sources += 'wmi-thermal-zone'
         }
+        else {
+            $notes += 'WMI MSAcpi_ThermalZoneTemperature sin zonas con lectura.'
+        }
     }
     catch {
-        Add-PcokError -Result $Result -Source 'Temperatures.WmiThermalZone' -Message $_.Exception.Message
+        $notes += "WMI MSAcpi_ThermalZoneTemperature no disponible: $($_.Exception.Message)"
     }
 
     if (Get-Process -Name LibreHardwareMonitor -ErrorAction SilentlyContinue) {
@@ -75,21 +78,25 @@ function Get-PcokTemperatures {
                 }
                 $sources += 'librehardwaremonitor'
             }
+            if ($sensors.Count -eq 0) {
+                $notes += 'LibreHardwareMonitor sin sensores de temperatura.'
+            }
         }
         catch {
-            Add-PcokError -Result $Result -Source 'Temperatures.LibreHardwareMonitor' -Message $_.Exception.Message
+            $notes += "LibreHardwareMonitor no disponible: $($_.Exception.Message)"
         }
     }
-
-    $notes = @(
-        'Lecturas de temperatura best-effort; algunos sensores pueden faltar sin privilegios de administrador o sin drivers del fabricante.'
-    )
-    if ($null -eq $cpu -and $null -eq $gpu) {
-        $notes += 'No hay sensores de temperatura disponibles (nvidia-smi, WMI termico o LibreHardwareMonitor).'
+    else {
+        $notes += 'LibreHardwareMonitor no esta en ejecucion.'
     }
-    if ($null -ne $cpu -and $sources -contains 'wmi-thermal-zone') {
+
+    if ($sources -contains 'wmi-thermal-zone') {
         $notes += 'La temperatura de WMI proviene de una zona termica ACPI; puede no corresponder al CPU.'
     }
+    if ($null -eq $cpu -and $null -eq $gpu) {
+        $notes += 'No hay sensores de temperatura disponibles.'
+    }
+    $notes += 'Lecturas best-effort; algunos sensores pueden faltar sin privilegios de administrador o sin drivers del fabricante.'
 
     [ordered]@{
         available = ($null -ne $cpu -or $null -ne $gpu)
