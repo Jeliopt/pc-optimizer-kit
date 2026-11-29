@@ -80,8 +80,7 @@ Describe 'Temperature probe' {
             $script:Thermal = @([pscustomobject]@{ CurrentTemperature = 3000 })
             $t = Get-PcokTemperatures
             $t.available | Should -BeTrue
-            $t.cpu.tempC | Should -BeGreaterThan 26.7
-            $t.cpu.tempC | Should -BeLessThan 27
+            [math]::Abs($t.cpu.tempC - 26.85) | Should -BeLessThan 0.1
             $t.source | Should -Match 'wmi'
         }
 
@@ -107,6 +106,28 @@ Describe 'Temperature probe' {
             $t = Get-PcokTemperatures
             $t.cpu.tempC | Should -Be 70
             $t.source | Should -Match 'librehardwaremonitor'
+        }
+
+        It 'rellena gpu.tempC desde LHM sin nvidia-smi (<Identifier>)' -ForEach @(
+            @{ Identifier = '/nvidiagpu/0/temperature/0' }
+            @{ Identifier = '/amdgpu/0/temperature/0' }
+            @{ Identifier = '/intelgpu/0/temperature/0' }
+            @{ Identifier = '/gpu-nvidia/0/temperature/0' }
+        ) {
+            $script:NvidiaLines = $null
+            $script:LhmRunning = $true
+            $script:LhmSensors = @([pscustomobject]@{ Identifier = $Identifier; Value = 61.0 })
+            $t = Get-PcokTemperatures
+            $t.available | Should -BeTrue
+            $t.gpu.tempC | Should -Be 61
+            $t.source | Should -Match 'librehardwaremonitor'
+        }
+
+        It 'no toma sensores de CPU como GPU' {
+            $script:LhmRunning = $true
+            $script:LhmSensors = @([pscustomobject]@{ Identifier = '/intelcpu/0/temperature/0'; Value = 70.0 })
+            $t = Get-PcokTemperatures
+            $t.gpu | Should -BeNullOrEmpty
         }
     }
 }

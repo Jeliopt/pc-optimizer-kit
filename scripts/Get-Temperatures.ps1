@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/lib/Temperatures.ps1"
 
 $result = New-PcokResult -Kind 'temperatures'
-$result.temperatures = Get-PcokTemperatures
+$result.temperatures = Get-PcokTemperatures -Result $result
 
 if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
     $target = if ([IO.Path]::IsPathRooted($OutputPath)) { $OutputPath } else { Join-Path (Get-Location) $OutputPath }

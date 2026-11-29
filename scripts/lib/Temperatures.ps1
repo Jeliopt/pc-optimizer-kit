@@ -18,6 +18,7 @@ function Get-PcokNvidiaSmiOutput {
 }
 
 function Get-PcokTemperatures {
+    param([object]$Result)
     $cpu = $null
     $gpu = $null
     $sources = @()
@@ -64,7 +65,7 @@ function Get-PcokTemperatures {
             $sensors = @(Get-CimInstance -Namespace 'root\LibreHardwareMonitor' -ClassName Sensor -Filter "SensorType='Temperature'" |
                 Where-Object { $null -ne $_.Value })
             $cpuTemps = @($sensors | Where-Object { $_.Identifier -match '^/(intel|amd)?cpu' } | ForEach-Object { [double]$_.Value })
-            $gpuTemps = @($sensors | Where-Object { $_.Identifier -match '^/gpu' } | ForEach-Object { [double]$_.Value })
+            $gpuTemps = @($sensors | Where-Object { $_.Identifier -match '^/((nvidia|amd|intel)?gpu|gpu-)' } | ForEach-Object { [double]$_.Value })
             if ($cpuTemps.Count -gt 0 -and $null -eq $cpu) {
                 $cpu = [ordered]@{ tempC = [math]::Round(($cpuTemps | Measure-Object -Maximum).Maximum, 1) }
                 $sources += 'librehardwaremonitor'
