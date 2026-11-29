@@ -126,6 +126,48 @@ Describe 'Windows state audit' {
             $rows[0].command | Should -Not -Match ([regex]::Escape($profile))
         }
 
+        It 'redacts profile path only at a path boundary (sibling profile unchanged)' {
+            $profile = $env:USERPROFILE
+            $sibling = $profile + '2\app.exe'
+            $real = $profile + '\AppData\Roaming\App\app.exe'
+            $script:Cim['Win32_StartupCommand'] = @(
+                [pscustomobject]@{ Name = 'SiblingApp'; Command = '"' + $sibling + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'abydi' }
+                [pscustomobject]@{ Name = 'RealApp'; Command = '"' + $real + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'abydi' }
+            )
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
+                [pscustomobject]@{
+                    SiblingApp = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+                    RealApp    = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+                }
+            $rows = Get-PcokStartup
+            ($rows | Where-Object { $_.name -eq 'SiblingApp' }).command | Should -Be ('"' + $sibling + '"')
+            ($rows | Where-Object { $_.name -eq 'RealApp' }).command | Should -Be ('"%USERPROFILE%\AppData\Roaming\App\app.exe"')
+        }
+
+        It 'Startup folder entry with byte 3 is disabled' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Foo'
+                Command  = 'C:\Foo\foo.exe'
+                Location = 'Startup'
+                User     = 'abydi'
+            }
+            $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
+                [pscustomobject]@{ Foo = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'disabled'
+        }
+
+        It 'Startup folder entry without an approved value is enabled' {
+            $script:Cim['Win32_StartupCommand'] = [pscustomobject]@{
+                Name     = 'Bar'
+                Command  = 'C:\Bar\bar.exe'
+                Location = 'Common Startup'
+                User     = 'Public'
+            }
+            $script:ItemProps['HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
+                [pscustomobject]@{ Other = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+            (Get-PcokStartup)[0].state | Should -Be 'enabled'
+        }
+
         It 'access denied on Win32_StartupCommand returns empty array and records error' {
             $script:CimFail = @('Win32_StartupCommand')
             $r = New-PcokResult -Kind 'windows-state'

@@ -23,7 +23,8 @@ function ConvertTo-PcokStartupCommand {
     if ($null -eq $Command) { return $null }
     $profile = $env:USERPROFILE
     if ($profile) {
-        $Command = $Command -replace [regex]::Escape($profile), '%USERPROFILE%'
+        $pattern = [regex]::Escape($profile) + '(?=[\\/\s]|$)'
+        $Command = [regex]::Replace($Command, $pattern, '%USERPROFILE%', [Text.RegularExpressions.RegexOptions]::IgnoreCase)
     }
     return $Command
 }
@@ -51,7 +52,15 @@ function Resolve-PcokStartupState {
         [hashtable]$Approved
     )
     if ($null -eq $Location) { return 'unknown' }
-    if ($Location -notmatch 'Run') { return 'enabled' }
+    if ($Location -notmatch 'Run') {
+        if ($Location -match 'Startup') {
+            $hive = if ($Location -match 'Common') { 'HKLM' } else { 'HKCU' }
+            $map = $Approved["$hive`:StartupFolder"]
+            if ($null -eq $map -or -not $map.ContainsKey($Name)) { return 'enabled' }
+            return ConvertTo-PcokStartupState -Bytes $map[$Name]
+        }
+        return 'enabled'
+    }
     $hive = if ($Location -match 'HKCU|HKU') { 'HKCU' } else { 'HKLM' }
     $sub  = if ($Location -match 'Run32|Wow6432Node') { 'Run32' } else { 'Run' }
     $map = $Approved["$hive`:$sub"]
@@ -67,16 +76,20 @@ function Get-PcokStartup {
     try {
         $rows = @(Get-CimInstance -ClassName Win32_StartupCommand)
         $approved = @{
-            'HKCU:Run'   = @{}
-            'HKCU:Run32' = @{}
-            'HKLM:Run'   = @{}
-            'HKLM:Run32' = @{}
+            'HKCU:Run'           = @{}
+            'HKCU:Run32'         = @{}
+            'HKCU:StartupFolder' = @{}
+            'HKLM:Run'           = @{}
+            'HKLM:Run32'         = @{}
+            'HKLM:StartupFolder' = @{}
         }
         $keys = @(
-            @{ Id = 'HKCU:Run';   Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
-            @{ Id = 'HKCU:Run32'; Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32' }
-            @{ Id = 'HKLM:Run';   Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
-            @{ Id = 'HKLM:Run32'; Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32' }
+            @{ Id = 'HKCU:Run';           Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
+            @{ Id = 'HKCU:Run32';         Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32' }
+            @{ Id = 'HKCU:StartupFolder'; Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder' }
+            @{ Id = 'HKLM:Run';           Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
+            @{ Id = 'HKLM:Run32';         Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32' }
+            @{ Id = 'HKLM:StartupFolder'; Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder' }
         )
         foreach ($k in $keys) {
             $props = Get-ItemProperty -LiteralPath $k.Path -ErrorAction SilentlyContinue
