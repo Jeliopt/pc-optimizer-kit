@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "tag": "v0.1.0",
   "phase": "core-read-only",
-  "branch": "feat/core",
+  "branch": "main",
   "head": "see git log --oneline -1",
   "updatedAt": "2026-11-29",
   "stateNote": "Snapshot after the cheap wrapper/handoff commit. If HEAD differs, trust `git log --oneline -3` and the newest reports folder.",
