@@ -21,11 +21,15 @@ Kit de auditoría y optimización para Windows 10/11. / Audit and optimization k
 - [AGENTS.es.md](AGENTS.es.md) — contrato canónico para agentes (español) / canonical contract for agents (Spanish).
 - [docs/design.md](docs/design.md) — especificación de diseño aprobada / approved design spec.
 - [docs/en/00-principles.md](docs/en/00-principles.md) — documentación en inglés / English documentation.
+- [docs/en/13-games.md](docs/en/13-games.md) — guía de juegos / games guide.
 - [docs/es/00-principles.md](docs/es/00-principles.md) — documentación en español / Spanish documentation.
+- [docs/es/13-games.md](docs/es/13-games.md) — guía de juegos / games guide.
 
 ## Comandos / Commands
 
 - `scripts/Invoke-CheapAudit.ps1` — auditoría + baseline + informe en un comando, con resumen corto / one-command audit + baseline + report with a short summary.
+- `scripts/Start-Optimization.ps1` — encuesta previa + plan + cambios seguros de inicio/GPU / pre-optimization survey + plan + safe startup/GPU changes.
+- `scripts/Get-Games.ps1` — detección read-only de juegos, emuladores y preferencias de GPU / read-only game, emulator and GPU-preference detection.
 - `scripts/Invoke-Audit.ps1` — auditoría de solo lectura del equipo / read-only machine audit.
 - `scripts/Invoke-Baseline.ps1` — captura de línea base del equipo / machine baseline capture.
 - `scripts/New-Report.ps1` — informe antes/después / before/after report.

@@ -182,7 +182,7 @@ $readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Foo'
     }
 }
 
-Describe 'Phase 1 scripts are read-only' {
+Describe 'Phase 1 scripts are read-only except the approved apply script' {
     It 'formats violations as file:line: command' {
         $formatter = Get-Command Format-PcokForbiddenCommandViolation -ErrorAction SilentlyContinue
         $formatter | Should -Not -BeNullOrEmpty
@@ -194,9 +194,10 @@ Describe 'Phase 1 scripts are read-only' {
         $script:Phase1Scripts.Count | Should -BeGreaterThan 0
     }
 
-    It 'contains no forbidden write commands in scripts or scripts/lib' {
+    It 'contains no forbidden write commands outside Start-Optimization.ps1' {
         $violations = @()
-        foreach ($file in $script:Phase1Scripts) {
+        $readOnlyScripts = $script:Phase1Scripts | Where-Object { $_.Name -ne 'Start-Optimization.ps1' }
+        foreach ($file in $readOnlyScripts) {
             $text = [IO.File]::ReadAllText($file.FullName)
             $found = Find-PcokForbiddenCommand -Text $text
             foreach ($violation in $found) {
@@ -208,8 +209,16 @@ Describe 'Phase 1 scripts are read-only' {
             "Forbidden write commands found:`n$($violations -join "`n")"
         }
         else {
-            'Phase 1 scripts must remain read-only.'
+            'Read-only scripts must remain read-only.'
         }
         $violations.Count | Should -Be 0 -Because $message
+    }
+
+    It 'keeps write commands only in the approved Start-Optimization.ps1' {
+        $applyScript = $script:Phase1Scripts | Where-Object { $_.Name -eq 'Start-Optimization.ps1' }
+        $applyScript | Should -Not -BeNullOrEmpty
+        $found = Find-PcokForbiddenCommand -Text ([IO.File]::ReadAllText($applyScript.FullName))
+        @($found).Count | Should -BeGreaterThan 0
+        @($found | Where-Object { $_.Name -ne 'New-ItemProperty' }).Count | Should -Be 0
     }
 }

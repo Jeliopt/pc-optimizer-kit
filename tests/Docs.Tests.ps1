@@ -15,6 +15,7 @@ BeforeAll {
         '02-diagnostics.md'
         '10-security.md'
         '11-references.md'
+        '13-games.md'
     )
 
     $script:EnPaths  = @($script:DocNames | ForEach-Object { Join-Path $script:EnDir $_ })

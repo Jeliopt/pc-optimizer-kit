@@ -122,6 +122,20 @@ Deténgase de inmediato y revierta ante cualquiera de:
 
 Advanced: solo recuperación manual en v1. La recuperación es manual (Safe Mode/WinRE, borrar `ThrottleStop.ini`, apagado frío, reactivar HVCI). En v1 no hay auto-revert en el arranque. Si Checkpoint-Computer falla, bloquee los cambios riesgosos salvo -AcceptNoRestorePoint.
 
+## Encuesta de optimización
+
+Antes de cualquier optimización, ejecutá `scripts/Start-Optimization.ps1` en modo encuesta. Preguntale al usuario, en sus palabras:
+- ¿Qué apps de inicio querés desactivar?
+- ¿Qué apps querés cerrar u optimizar antes de jugar?
+- ¿Qué juegos y qué emuladores querés optimizar?
+- ¿Querés que se apliquen los cambios seguros?
+
+Guardá las respuestas en `answers.json` y ejecutá el script con `-AnswersPath` y `-Apply` solo si `applySafeChanges` es true. El script aplica únicamente cambios HKCU de inicio y preferencia de GPU, con backup del registro y `rollback.ps1`. Nunca saltees la encuesta; nunca agrupes cambios riesgosos en una sola confirmación.
+
+## Juegos
+
+Usá `scripts/Get-Games.ps1` para detectar títulos de Steam/Riot/Prism/Epic y preferencias de GPU. Editar configs de juegos es Fase 2+: backup del archivo, cerrar juego/anti-cheat, un cambio a la vez y verificar con 2 corridas de juego. Nunca toques Vanguard/anti-cheat, DRM ni cachés de shaders a ciegas. Preferí GPU en Alto rendimiento, panel interno 1080p/144 Hz, VSync off, Reflex/baja latencia y tope de 144 FPS. En Minecraft, 4-6 GB de RAM y Sodium/Embeddium; no asignes más de 8 GB en una máquina de 16 GB.
+
 ## Glosario
 
 - **HVCI**: Integridad de código protegida por hipervisor (Memory Integrity).

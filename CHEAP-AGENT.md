@@ -18,8 +18,17 @@
 - This package ships Phase 1 only. Phase 2 (profiles/rollback) and Phase 3 (thermal/stress) are **not implemented**; stop and hand off if asked for them.
 - If WHEA/BSOD/freeze appears, stop and report.
 
-## Procedure (one command, ~10 minutes)
+## Procedure (survey first, then one command)
 
+0. **Always survey first.** Run:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Optimization.ps1
+   ```
+   Read `survey.json`, ask the user which startup apps to disable, which apps to close/optimize, which games and emulators to optimize, and whether to apply safe changes. Write `answers.json`, then apply only if they said yes:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Optimization.ps1 -AnswersPath .\reports\optimization\answers.json -Apply
+   ```
+   This applies only HKCU startup/GPU changes and writes `rollback.ps1`.
 1. Read `STATE.json`; note `phase`, `head`, `pending`.
 2. Run the cheap wrapper:
    ```powershell
@@ -37,6 +46,7 @@
    - RAM >85% → close specific apps; do not disable services.
    - Startup bloat → list names; ask before disabling.
    - Audio/network/USB issues → check drivers, not registry.
+5b. If the user asks about games, run `scripts/Get-Games.ps1` and read `reports/games/games.md`. Do not edit game configs; point to `docs/en/13-games.md` / `docs/es/13-games.md`.
 6. Write a short report using the template below.
 7. If details are needed, read only the specific JSON fields; never paste whole files. If a command fails, report the error and stop; do not debug the kit.
 
@@ -82,14 +92,18 @@
 ## Copy-paste prompt for a free AI
 
 ```text
-You are a Windows optimization agent. Work read-only.
+You are a Windows optimization agent. Work read-only except for the safe changes the user explicitly selects.
 Read only CHEAP-AGENT.md and STATE.json first.
-Run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Invoke-CheapAudit.ps1
+Before optimizing, run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Optimization.ps1
+Ask the user which startup apps to disable, which apps to close/optimize, which games and emulators to optimize, and whether to apply safe changes.
+Write answers.json, then apply only if they said yes:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Optimization.ps1 -AnswersPath .\reports\optimization\answers.json -Apply
+Then run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Invoke-CheapAudit.ps1
 Read only its ~30-line stdout summary.
-Do not change the registry, services, power plans, drivers or apps.
+Do not change the registry, services, power plans, drivers or apps beyond the safe startup/GPU changes the user approved.
 Do not disable HVCI, Defender, BitLocker or Windows Update.
 Do not run a thermal stress test; Phase 3 is not implemented.
-Report findings and recommended actions only; ask before any change.
+Report findings and recommended actions only; ask before any other change.
 Stop if CPU core-max >=100 °C or package >=95 °C, or GPU edge >=87 °C.
 ```
 

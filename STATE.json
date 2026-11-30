@@ -1,7 +1,7 @@
 {
   "kit": "pc-optimizer-kit",
-  "version": "0.1.0",
-  "tag": "v0.1.0",
+  "version": "0.1.1",
+  "tag": "v0.1.1",
   "phase": "core-read-only",
   "branch": "main",
   "head": "see git log --oneline -1",
@@ -22,10 +22,14 @@
     "10-bilingual-docs",
     "11-ci-and-no-destructive-guard",
     "12-read-only-pilot",
-    "13-cheap-wrapper-and-handoff"
+    "13-cheap-wrapper-and-handoff",
+    "14-games-module",
+    "15-survey-and-safe-apply"
   ],
   "pendingTasks": [],
   "cheapWrapper": "scripts/Invoke-CheapAudit.ps1",
+  "games": "scripts/Get-Games.ps1",
+  "survey": "scripts/Start-Optimization.ps1",
   "commands": {
     "oneCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Invoke-CheapAudit.ps1",
     "audit": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Invoke-Audit.ps1 -OutputPath .\\reports\\cheap-audit -SkipSlow",
