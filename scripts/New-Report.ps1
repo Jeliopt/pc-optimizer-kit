@@ -35,6 +35,7 @@ function ConvertTo-PcokReportCell {
 }
 
 function Get-PcokReportTranslations {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokReportTranslations', Justification = 'The API name describes the translation collection returned.')]
     param([bool]$English)
     if ($English) {
         return [ordered]@{

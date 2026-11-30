@@ -8,11 +8,15 @@ jobs:
       - name: Install modules
         shell: pwsh
         run: |
-          Install-Module Pester -Force -Scope CurrentUser -MinimumVersion 5.5.0
+          Install-Module Pester -Force -Scope CurrentUser -RequiredVersion 5.7.1
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
       - name: Analyze
         shell: pwsh
-        run: Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+        run: |
+          Invoke-ScriptAnalyzer -Path ./scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-ScriptAnalyzer -Path ./tests -Recurse -Settings ./PSScriptAnalyzerSettings.tests.psd1 -EnableExit
       - name: Test
         shell: pwsh
-        run: Invoke-Pester -Path ./tests -Output Detailed -CI
+        run: |
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path ./tests -Output Detailed -CI

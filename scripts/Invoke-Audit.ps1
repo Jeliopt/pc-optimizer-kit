@@ -21,6 +21,15 @@ try {
 
     $result = New-PcokResult -Kind 'audit'
 
+    if ($IncludeSerials) {
+        if ($Language -eq 'es') {
+            $result.notes += 'La recopilación de números de serie está reservada para una fase posterior.'
+        }
+        else {
+            $result.notes += 'Serial collection is reserved for a later phase.'
+        }
+    }
+
     $isAdmin = Get-PcokAdminState
 
     $result.computer    = Get-PcokComputer -Result $result

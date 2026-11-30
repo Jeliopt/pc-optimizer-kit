@@ -65,6 +65,7 @@ function Get-PcokComputer {
 }
 
 function Get-PcokOs {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokOs', Justification = 'OS is the established domain abbreviation.')]
     param([object]$Result)
     $Result = Resolve-PcokHardwareResult $Result
     try {
@@ -235,6 +236,7 @@ function Get-PcokDisplay {
 }
 
 function Get-PcokDrivers {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokDrivers', Justification = 'The API name describes the driver collection returned.')]
     param([object]$Result)
     $Result = Resolve-PcokHardwareResult $Result
     $classes = @('Display', 'Net', 'Media', 'System', 'USB')

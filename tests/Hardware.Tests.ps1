@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     . "$PSScriptRoot/../scripts/lib/Common.ps1"
     . "$PSScriptRoot/../scripts/lib/Hardware.ps1"
     function Get-PhysicalDisk { }

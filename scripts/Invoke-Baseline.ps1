@@ -37,6 +37,7 @@ function Get-PcokBaselineMemory {
 }
 
 function Get-PcokBaselineProcesses {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokBaselineProcesses', Justification = 'The API name describes the process collection returned.')]
     param([object]$Result)
     try {
         $procs = @(Get-Process)
@@ -60,6 +61,7 @@ function Get-PcokBaselineProcesses {
 }
 
 function Get-PcokBaselineStartupCounts {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokBaselineStartupCounts', Justification = 'The API name describes the startup count collection returned.')]
     param([object[]]$Startup)
     [ordered]@{
         enabled  = @($Startup | Where-Object { $_.state -eq 'enabled' }).Count

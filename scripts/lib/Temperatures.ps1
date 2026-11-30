@@ -18,6 +18,8 @@ function Get-PcokNvidiaSmiOutput {
 }
 
 function Get-PcokTemperatures {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokTemperatures', Justification = 'The API name describes the temperature collection returned.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Result', Justification = 'Reserved for consistency with other probe functions; readings are returned directly.')]
     param([object]$Result)
     $cpu = $null
     $gpu = $null

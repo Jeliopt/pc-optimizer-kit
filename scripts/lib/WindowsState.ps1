@@ -1,4 +1,4 @@
-. "$PSScriptRoot/Common.ps1"
+﻿. "$PSScriptRoot/Common.ps1"
 
 function Resolve-PcokWindowsStateResult {
     param([object]$Result)
@@ -21,9 +21,9 @@ function ConvertTo-PcokStartupState {
 function ConvertTo-PcokStartupCommand {
     param([string]$Command)
     if ($null -eq $Command) { return $null }
-    $profile = $env:USERPROFILE
-    if ($profile) {
-        $pattern = [regex]::Escape($profile) + '(?=[\\/\s]|$)'
+    $userProfile = $env:USERPROFILE
+    if ($userProfile) {
+        $pattern = [regex]::Escape($userProfile) + '(?=[\\/\s]|$)'
         $Command = [regex]::Replace($Command, $pattern, '%USERPROFILE%', [Text.RegularExpressions.RegexOptions]::IgnoreCase)
     }
     return $Command
@@ -255,6 +255,7 @@ function Get-PcokSecurity {
 }
 
 function Get-PcokPeripherals {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', 'Get-PcokPeripherals', Justification = 'The API name describes the peripheral collection returned.')]
     param([object]$Result)
     $Result = Resolve-PcokWindowsStateResult $Result
 

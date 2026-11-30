@@ -1,4 +1,4 @@
-BeforeAll {
+﻿BeforeAll {
     . "$PSScriptRoot/../scripts/lib/Common.ps1"
     $script:NewReport = "$PSScriptRoot/../scripts/New-Report.ps1"
     $script:Fixtures = "$PSScriptRoot/fixtures"

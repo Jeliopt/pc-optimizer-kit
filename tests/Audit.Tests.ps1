@@ -92,6 +92,20 @@ Describe 'Invoke-Audit -Language es' {
     }
 }
 
+Describe 'Invoke-Audit -IncludeSerials' {
+    BeforeAll {
+        $script:SerialsOut = Join-Path $TestDrive 'audit-serials'
+        & $script:InvokeAudit -OutputPath $script:SerialsOut -SkipSlow -IncludeSerials
+        $script:SerialsExit = $LASTEXITCODE
+        $script:SerialsJson = Get-Content (Join-Path $script:SerialsOut 'audit.json') -Raw | ConvertFrom-Json
+    }
+
+    It 'exits successfully and documents that serial collection is reserved' {
+        $script:SerialsExit | Should -Be 0
+        ($script:SerialsJson.notes -join ' ') | Should -Match 'serial collection is reserved'
+    }
+}
+
 Describe 'Invoke-Audit fatal error path' {
     It 'exits with code 1 and reports a clear error when the output path is invalid' {
         $blocked = Join-Path $TestDrive 'blocked'

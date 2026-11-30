@@ -4,39 +4,50 @@ BeforeAll {
             [string]$Text
         )
 
-        $patterns = @(
-            @{ Name = 'Set-ItemProperty';    Pattern = '(?i)\bSet-ItemProperty\b' }
-            @{ Name = 'New-ItemProperty';    Pattern = '(?i)\bNew-ItemProperty\b' }
-            @{ Name = 'Remove-ItemProperty'; Pattern = '(?i)\bRemove-ItemProperty\b' }
-            @{ Name = 'Set-Service';         Pattern = '(?i)\bSet-Service\b' }
-            @{ Name = 'Stop-Service';        Pattern = '(?i)\bStop-Service\b' }
-            @{ Name = 'Start-Service';       Pattern = '(?i)\bStart-Service\b' }
-            @{ Name = 'Checkpoint-Computer'; Pattern = '(?i)\bCheckpoint-Computer\b' }
-            @{ Name = 'bcdedit';             Pattern = '(?i)\bbcdedit\b' }
-            @{ Name = 'reg add';             Pattern = '(?i)\breg\s+add\b' }
-            @{ Name = 'reg delete';          Pattern = '(?i)\breg\s+delete\b' }
-            @{ Name = 'powercfg /set';       Pattern = '(?i)\bpowercfg\b[^\r\n]*?/set' }
+        $tokens = $null
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseInput($Text, [ref]$tokens, [ref]$parseErrors)
+        if ($parseErrors.Count -gt 0) {
+            throw "Cannot analyze invalid PowerShell: $($parseErrors[0].Message)"
+        }
+
+        $forbiddenCmdlets = @(
+            'Set-ItemProperty'
+            'New-ItemProperty'
+            'Remove-ItemProperty'
+            'Set-Service'
+            'Stop-Service'
+            'Start-Service'
+            'Checkpoint-Computer'
+            'Remove-Item'
+            'bcdedit'
         )
-
         $found = [Collections.Generic.List[string]]::new()
+        $commands = $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.CommandAst]
+        }, $true)
 
-        foreach ($line in ($Text -split '\r?\n')) {
-            $trimmed = $line.Trim()
-            if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith('#')) {
+        foreach ($command in $commands) {
+            $name = $command.GetCommandName()
+            if ([string]::IsNullOrWhiteSpace($name)) { continue }
+            $name = ($name -split '\\')[-1]
+
+            if ($forbiddenCmdlets -contains $name) {
+                [void]$found.Add($name)
                 continue
             }
 
-            foreach ($entry in $patterns) {
-                if ($line -match $entry.Pattern) {
-                    [void]$found.Add($entry.Name)
-                }
-            }
+            $arguments = @($command.CommandElements |
+                Select-Object -Skip 1 |
+                Where-Object { $_ -is [System.Management.Automation.Language.StringConstantExpressionAst] } |
+                ForEach-Object { $_.Value })
 
-            # Remove-Item is only acceptable when scoped to a test scratch
-            # area or to one of the kit's own output locations.
-            if ($line -match '(?i)\bRemove-Item\b' -and
-                $line -notmatch '(?i)(\$TestDrive|\$OutputPath|\$OutFile|\boutput\b|\breports\b)') {
-                [void]$found.Add('Remove-Item')
+            if ($name -eq 'reg' -and $arguments.Count -gt 0 -and $arguments[0] -in @('add', 'delete')) {
+                [void]$found.Add("reg $($arguments[0])")
+            }
+            if ($name -eq 'powercfg' -and @($arguments | Where-Object { $_ -like '/set*' }).Count -gt 0) {
+                [void]$found.Add('powercfg /set')
             }
         }
 
@@ -98,9 +109,35 @@ nvidia-smi --query-gpu=name,temperature.gpu --format=csv,noheader
         (Find-PcokForbiddenCommand -Text $fixture).Count | Should -Be 0
     }
 
-    It 'allows Remove-Item only inside TestDrive or an output path' {
-        (Find-PcokForbiddenCommand -Text 'Remove-Item -LiteralPath $TestDrive/old.json -Force').Count | Should -Be 0
-        (Find-PcokForbiddenCommand -Text 'Remove-Item -LiteralPath $OutputPath -Force').Count | Should -Be 0
+    It 'ignores a forbidden command name inside a string literal' {
+        $fixture = @'
+$example = 'Set-ItemProperty -Path HKCU:\Foo -Name Bar -Value 1'
+'@
+        (Find-PcokForbiddenCommand -Text $fixture).Count | Should -Be 0
+    }
+
+    It 'ignores a forbidden command name in an inline comment' {
+        $fixture = @'
+$readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Foo' # Set-ItemProperty -Name Bar -Value 1
+'@
+        (Find-PcokForbiddenCommand -Text $fixture).Count | Should -Be 0
+    }
+
+    It 'ignores forbidden command names in a block comment' {
+        $fixture = @'
+<#
+Set-ItemProperty -Path HKCU:\Foo -Name Bar -Value 1
+Remove-Item -Path C:\important
+#>
+$readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Foo'
+'@
+        (Find-PcokForbiddenCommand -Text $fixture).Count | Should -Be 0
+    }
+
+    It 'flags Remove-Item even when followed by output' {
+        $found = Find-PcokForbiddenCommand -Text "Remove-Item C:\important; Write-Output 'done'"
+        ($found -contains 'Remove-Item') | Should -BeTrue
+        @($found).Count | Should -Be 1
     }
 }
 
@@ -112,13 +149,10 @@ Describe 'Phase 1 scripts are read-only' {
     It 'contains no forbidden write commands in scripts or scripts/lib' {
         $violations = @()
         foreach ($file in $script:Phase1Scripts) {
-            $lineNumber = 0
-            foreach ($line in @(Get-Content -LiteralPath $file.FullName)) {
-                $lineNumber++
-                $found = Find-PcokForbiddenCommand -Text $line
-                foreach ($name in $found) {
-                    $violations += ('{0}:{1}: {2}' -f $file.FullName, $lineNumber, $name)
-                }
+            $text = [IO.File]::ReadAllText($file.FullName)
+            $found = Find-PcokForbiddenCommand -Text $text
+            foreach ($name in $found) {
+                $violations += ('{0}: {1}' -f $file.FullName, $name)
             }
         }
 
