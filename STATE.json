@@ -1,0 +1,78 @@
+{
+  "kit": "pc-optimizer-kit",
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "phase": "core-read-only",
+  "branch": "feat/core",
+  "head": "7b91005",
+  "updatedAt": "2026-11-29",
+  "stateNote": "Snapshot after the read-only pilot. If HEAD differs, trust `git log --oneline -3` and the newest reports folder.",
+  "completedTasks": [
+    "1-scaffold",
+    "2-hardware-audit",
+    "3-windows-state-audit",
+    "4-audit-entrypoint",
+    "5-temperatures",
+    "6-baseline",
+    "7-report",
+    "8-tools-manifest",
+    "9-agents-contract",
+    "10-bilingual-docs",
+    "11-ci-and-no-destructive-guard",
+    "12-read-only-pilot"
+  ],
+  "pendingTasks": [],
+  "cheapWrapper": "scripts/Invoke-CheapAudit.ps1",
+  "commands": {
+    "oneCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Invoke-CheapAudit.ps1",
+    "audit": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Invoke-Audit.ps1 -OutputPath .\\reports\\cheap-audit -SkipSlow",
+    "baseline": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Invoke-Baseline.ps1 -OutputPath .\\reports\\cheap-audit",
+    "report": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\New-Report.ps1 -AuditPath .\\reports\\cheap-audit\\audit.json -BaselinePath .\\reports\\cheap-audit\\baseline.json -OutputPath .\\reports\\cheap-audit\\report.md"
+  },
+  "thresholds": {
+    "cpuWarningPackageC": 90,
+    "cpuWarningCoreMaxC": 95,
+    "cpuAbortPackageC": 95,
+    "cpuAbortCoreMaxC": 100,
+    "sustainedSeconds": 30,
+    "gpuWarningEdgeC": 85,
+    "gpuWarningHotspotC": 95,
+    "gpuAbortEdgeC": 87,
+    "gpuAbortHotspotC": 100,
+    "ramWarningPercent": 85
+  },
+  "pilot": {
+    "machine": "MSI Sword 15 A11UD",
+    "cpu": "Intel i7-11800H",
+    "gpu": "NVIDIA RTX 3050 Ti Laptop 60W",
+    "ramGb": 16,
+    "storage": "Kingston SNV3S1000G 1TB",
+    "display": "1920x1080 144Hz internal; ARZOPA 2560x1600 60Hz external",
+    "security": "HVCI/VBS on; Defender on; BitLocker read denied",
+    "baseline": {
+      "ramUsedGb": 14.21,
+      "ramFreeGb": 1.5,
+      "ramUsedPercent": 90,
+      "processCount": 253,
+      "cpuTempC": null,
+      "gpuTempC": 53.47,
+      "note": "Pilot baseline taken under load, not idle."
+    },
+    "appliedSafeChanges": [
+      "Game Mode ON",
+      "Game DVR OFF",
+      "Startup blocked: Discord, Steam, Riot Client, Medal",
+      "Medal restarted to free RAM"
+    ],
+    "rollback": "apb-rollback/rollback.ps1",
+    "spotifastTest": {
+      "version": "0.17.3",
+      "ramIdleMb": 195,
+      "spotifyMb": 742,
+      "sha256Verified": true,
+      "signature": "Valid (PlentyLabs UG)",
+      "status": "pending Spotify Client ID login and playback measurement"
+    }
+  },
+  "next": "Run the cheap wrapper on a target PC, read the ~30-line summary, and ask before any Phase 2 change."
+}

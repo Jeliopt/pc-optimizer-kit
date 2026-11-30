@@ -7,6 +7,7 @@ Kit de auditoría y optimización para Windows 10/11. / Audit and optimization k
 ## Empezar / Start here
 
 - [START-HERE.md](START-HERE.md) — guía de 10 minutos, solo lectura / 10-minute read-only guide.
+- [CHEAP-AGENT.md](CHEAP-AGENT.md) + [STATE.json](STATE.json) — runbook corto para una IA gratuita / short runbook for a free AI.
 
 ## Requisitos / Requirements
 
@@ -24,6 +25,7 @@ Kit de auditoría y optimización para Windows 10/11. / Audit and optimization k
 
 ## Comandos / Commands
 
+- `scripts/Invoke-CheapAudit.ps1` — auditoría + baseline + informe en un comando, con resumen corto / one-command audit + baseline + report with a short summary.
 - `scripts/Invoke-Audit.ps1` — auditoría de solo lectura del equipo / read-only machine audit.
 - `scripts/Invoke-Baseline.ps1` — captura de línea base del equipo / machine baseline capture.
 - `scripts/New-Report.ps1` — informe antes/después / before/after report.
