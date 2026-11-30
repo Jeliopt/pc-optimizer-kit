@@ -22,7 +22,7 @@ BeforeAll {
             'Remove-Item'
             'bcdedit'
         )
-        $found = [Collections.Generic.List[string]]::new()
+        $found = [Collections.Generic.List[object]]::new()
         $commands = $ast.FindAll({
             param($node)
             $node -is [System.Management.Automation.Language.CommandAst]
@@ -32,9 +32,10 @@ BeforeAll {
             $name = $command.GetCommandName()
             if ([string]::IsNullOrWhiteSpace($name)) { continue }
             $name = ($name -split '\\')[-1]
+            $name = $name -replace '(?i)\.(exe|com|cmd|bat)$', ''
 
             if ($forbiddenCmdlets -contains $name) {
-                [void]$found.Add($name)
+                [void]$found.Add([pscustomobject]@{ Name = $name; LineNumber = $command.Extent.StartLineNumber })
                 continue
             }
 
@@ -44,14 +45,23 @@ BeforeAll {
                 ForEach-Object { $_.Value })
 
             if ($name -eq 'reg' -and $arguments.Count -gt 0 -and $arguments[0] -in @('add', 'delete')) {
-                [void]$found.Add("reg $($arguments[0])")
+                [void]$found.Add([pscustomobject]@{ Name = "reg $($arguments[0])"; LineNumber = $command.Extent.StartLineNumber })
             }
             if ($name -eq 'powercfg' -and @($arguments | Where-Object { $_ -like '/set*' }).Count -gt 0) {
-                [void]$found.Add('powercfg /set')
+                [void]$found.Add([pscustomobject]@{ Name = 'powercfg /set'; LineNumber = $command.Extent.StartLineNumber })
             }
         }
 
-        return ,([string[]]@($found | Sort-Object -Unique))
+        return ,([object[]]@($found | Sort-Object -Property LineNumber, Name))
+    }
+
+    function script:Format-PcokForbiddenCommandViolation {
+        param(
+            [string]$Path,
+            [int]$LineNumber,
+            [string]$Name
+        )
+        '{0}:{1}: {2}' -f $Path, $LineNumber, $Name
     }
 
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -69,8 +79,19 @@ $readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Mouse'
 Set-ItemProperty -Path HKCU:\Foo -Name Bar -Value 1
 '@
         $found = Find-PcokForbiddenCommand -Text $fixture
-        ($found -contains 'Set-ItemProperty') | Should -BeTrue
+        ($found.Name -contains 'Set-ItemProperty') | Should -BeTrue
         @($found).Count | Should -Be 1
+    }
+
+    It 'reports the AST start line for each forbidden command' {
+        $fixture = @'
+# Set-ItemProperty in a comment is ignored
+$readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Mouse'
+Set-ItemProperty -Path HKCU:\Foo -Name Bar -Value 1
+'@
+        $found = Find-PcokForbiddenCommand -Text $fixture
+        $found[0].PSObject.Properties['LineNumber'] | Should -Not -BeNullOrEmpty
+        $found[0].LineNumber | Should -Be 3
     }
 
     It 'detects every other forbidden write command family' {
@@ -94,8 +115,28 @@ Remove-Item -Path C:\important -Recurse -Force
             'reg delete', 'powercfg /set', 'Checkpoint-Computer', 'Remove-Item'
         )
         foreach ($name in $expected) {
-            ($found -contains $name) | Should -BeTrue -Because "detector must flag $name"
+            ($found.Name -contains $name) | Should -BeTrue -Because "detector must flag $name"
         }
+    }
+
+    It 'detects bcdedit with the .<Suffix> executable suffix' -ForEach @(
+        @{ Suffix = 'exe' }
+        @{ Suffix = 'com' }
+        @{ Suffix = 'cmd' }
+        @{ Suffix = 'bat' }
+    ) {
+        $found = Find-PcokForbiddenCommand -Text "bcdedit.$Suffix /set testsigning on"
+        ($found.Name -contains 'bcdedit') | Should -BeTrue
+    }
+
+    It 'detects powercfg /set with the .<Suffix> executable suffix' -ForEach @(
+        @{ Suffix = 'exe' }
+        @{ Suffix = 'com' }
+        @{ Suffix = 'cmd' }
+        @{ Suffix = 'bat' }
+    ) {
+        $found = Find-PcokForbiddenCommand -Text "powercfg.$Suffix /setactive 11111111-2222-3333-4444-555555555555"
+        ($found.Name -contains 'powercfg /set') | Should -BeTrue
     }
 
     It 'ignores the allowed read-only commands' {
@@ -136,12 +177,19 @@ $readOnly = Get-ItemProperty -LiteralPath 'HKCU:\Foo'
 
     It 'flags Remove-Item even when followed by output' {
         $found = Find-PcokForbiddenCommand -Text "Remove-Item C:\important; Write-Output 'done'"
-        ($found -contains 'Remove-Item') | Should -BeTrue
+        ($found.Name -contains 'Remove-Item') | Should -BeTrue
         @($found).Count | Should -Be 1
     }
 }
 
 Describe 'Phase 1 scripts are read-only' {
+    It 'formats violations as file:line: command' {
+        $formatter = Get-Command Format-PcokForbiddenCommandViolation -ErrorAction SilentlyContinue
+        $formatter | Should -Not -BeNullOrEmpty
+        Format-PcokForbiddenCommandViolation -Path 'fixture.ps1' -LineNumber 7 -Name 'bcdedit' |
+            Should -Be 'fixture.ps1:7: bcdedit'
+    }
+
     It 'finds the scripts to scan' {
         $script:Phase1Scripts.Count | Should -BeGreaterThan 0
     }
@@ -151,8 +199,8 @@ Describe 'Phase 1 scripts are read-only' {
         foreach ($file in $script:Phase1Scripts) {
             $text = [IO.File]::ReadAllText($file.FullName)
             $found = Find-PcokForbiddenCommand -Text $text
-            foreach ($name in $found) {
-                $violations += ('{0}: {1}' -f $file.FullName, $name)
+            foreach ($violation in $found) {
+                $violations += Format-PcokForbiddenCommandViolation -Path $file.FullName -LineNumber $violation.LineNumber -Name $violation.Name
             }
         }
 
