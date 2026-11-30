@@ -27,4 +27,19 @@ Describe 'Invoke-CheapAudit wrapper' {
         $summary | Should -Match 'output folder'
         $summary | Should -Not -Match [regex]::Escape($env:USERPROFILE)
     }
+
+    It 'fails cleanly when a child script exits nonzero' {
+        $sandbox = Join-Path $TestDrive 'wrapper-child-fail'
+        $scripts = Join-Path $sandbox 'scripts'
+        $lib = Join-Path $scripts 'lib'
+        New-Item -ItemType Directory -Force -Path $lib | Out-Null
+        Copy-Item -LiteralPath $script:Wrapper -Destination (Join-Path $scripts 'Invoke-CheapAudit.ps1')
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\scripts\lib\CheapSummary.ps1') -Destination (Join-Path $lib 'CheapSummary.ps1')
+        Set-Content -LiteralPath (Join-Path $scripts 'Invoke-Audit.ps1') -Value 'exit 1' -Encoding ASCII
+        $out = Join-Path $TestDrive 'child-fail-out'
+        $summary = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $scripts 'Invoke-CheapAudit.ps1') -OutputPath $out 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 1
+        $summary | Should -Match "Step 'audit' failed"
+        $summary | Should -Not -Match [regex]::Escape($env:USERPROFILE)
+    }
 }
