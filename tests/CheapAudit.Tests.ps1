@@ -17,4 +17,14 @@ Describe 'Invoke-CheapAudit wrapper' {
         Test-Path (Join-Path $out 'baseline.json') | Should -BeTrue
         Test-Path (Join-Path $out 'report.md') | Should -BeTrue
     }
+
+    It 'fails cleanly when the output path is a file' {
+        $blocked = Join-Path $TestDrive 'blocked'
+        Set-Content -LiteralPath $blocked -Value 'x'
+        $summary = & powershell -NoProfile -ExecutionPolicy Bypass -File $script:Wrapper -OutputPath $blocked 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 1
+        $summary | Should -Match 'ERROR:'
+        $summary | Should -Match 'output folder'
+        $summary | Should -Not -Match [regex]::Escape($env:USERPROFILE)
+    }
 }

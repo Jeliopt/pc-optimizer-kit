@@ -521,7 +521,7 @@ try {
         throw ($T.MissingPath -f 'audit')
     }
     if (-not (Test-Path -LiteralPath $auditFile -PathType Leaf)) {
-        throw ($T.NotFound -f 'audit', $auditFile)
+        throw ($T.NotFound -f 'audit', [IO.Path]::GetFileName($auditFile))
     }
 
     $audit = $null
@@ -529,10 +529,11 @@ try {
         $audit = Get-Content -LiteralPath $auditFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
     }
     catch {
-        throw ($T.InvalidJson -f 'audit', $auditFile, $_.Exception.Message)
+        $safeMessage = $_.Exception.Message.Replace($auditFile, [IO.Path]::GetFileName($auditFile))
+        throw ($T.InvalidJson -f 'audit', [IO.Path]::GetFileName($auditFile), $safeMessage)
     }
     if ($null -eq $audit) {
-        throw ($T.InvalidJson -f 'audit', $auditFile, 'empty document')
+        throw ($T.InvalidJson -f 'audit', [IO.Path]::GetFileName($auditFile), 'empty document')
     }
 
     $baseline = $null
@@ -560,7 +561,7 @@ try {
     $content = New-PcokReportMarkdown -Audit $audit -Baseline $baseline -T $T -BaselineUnavailable $baselineUnavailable
 
     Write-PcokMarkdown -Content $content -Path $outFile | Out-Null
-    Write-Host ($T.GeneratedMsg + ': ' + $outFile)
+    Write-Host ($T.GeneratedMsg + ': ' + [IO.Path]::GetFileName($outFile))
     exit 0
 }
 catch {

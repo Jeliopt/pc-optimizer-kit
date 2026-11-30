@@ -12,13 +12,20 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) } catch { Write-Verbose 'Could not set console encoding.' }
+. "$PSScriptRoot/lib/CheapSummary.ps1"
 
 $root = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $root 'reports\cheap-audit'
 }
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
-New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
+try {
+    New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
+}
+catch {
+    Write-Host "ERROR: Could not create the output folder." -ForegroundColor Red
+    exit 1
+}
 
 $auditPath = Join-Path $OutputPath 'audit.json'
 $baselinePath = Join-Path $OutputPath 'baseline.json'
@@ -33,9 +40,9 @@ $steps = @(
 foreach ($step in $steps) {
     $scriptPath = Join-Path $PSScriptRoot $step.Script
     $arguments = $step.Args
-    & $scriptPath @arguments 6>$null
+    $null = & $scriptPath @arguments 6>$null 2>&1
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "Step '$($step.Name)' failed with exit code $LASTEXITCODE." -ErrorAction Continue
+        Write-Host "ERROR: Step '$($step.Name)' failed; see the output folder." -ForegroundColor Red
         exit 1
     }
 }
@@ -45,16 +52,8 @@ try {
     $baseline = Get-Content -LiteralPath $baselinePath -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 catch {
-    Write-Error "Could not read the generated JSON: $($_.Exception.Message)" -ErrorAction Continue
+    Write-Host "ERROR: Could not read the generated JSON; see the output folder." -ForegroundColor Red
     exit 1
-}
-
-function Get-PcokValue {
-    param($Object, [string]$Name, $Default = 'n/a')
-    if ($null -eq $Object) { return $Default }
-    $property = $Object.PSObject.Properties[$Name]
-    if ($null -eq $property -or $null -eq $property.Value) { return $Default }
-    return $property.Value
 }
 
 $computer = Get-PcokValue -Object $audit -Name 'computer'
