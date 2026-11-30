@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-11-30
+
+- Fix strict-mode registry reads in `Start-Optimization.ps1` apply mode.
+- Add apply-mode plan test and local game-optimization report.
+
 ## [0.1.1] - 2026-11-30
 
 - Read-only game detection (`scripts/Get-Games.ps1`) for Steam, Riot, Prism/Epic and GPU preferences.

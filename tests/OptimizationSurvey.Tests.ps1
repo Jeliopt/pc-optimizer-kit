@@ -23,4 +23,26 @@ Describe 'Start-Optimization survey' {
         @($survey.questions | ForEach-Object { $_.id }) | Should -Contain 'optimizeEmulators'
         @($survey.questions | ForEach-Object { $_.id }) | Should -Contain 'applySafeChanges'
     }
+
+    It 'writes a plan in answers mode without applying changes' {
+        $out = Join-Path $TestDrive 'apply-plan'
+        New-Item -ItemType Directory -Force -Path $out | Out-Null
+        $answers = [ordered]@{
+            disableStartup    = @('NonexistentStartup')
+            closeApps         = @()
+            optimizeGames     = @()
+            optimizeEmulators = @()
+            gpuPreference     = @('C:\Nonexistent\fake.exe')
+            applySafeChanges  = $false
+            notes             = 'test'
+        }
+        $answersPath = Join-Path $out 'answers.json'
+        $answers | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $answersPath -Encoding UTF8
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $script:Script -AnswersPath $answersPath -OutputPath $out 2>&1 | Out-Null
+        $LASTEXITCODE | Should -Be 0
+        $changes = Get-Content -LiteralPath (Join-Path $out 'changes.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $changes.kind | Should -Be 'optimization-plan'
+        $changes.applied | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $out 'rollback.ps1') | Should -BeTrue
+    }
 }

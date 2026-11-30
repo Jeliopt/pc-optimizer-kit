@@ -23,6 +23,15 @@ $out = Resolve-PcokOutputPath -Path $OutputPath -Root $root
 $surveyPath = Join-Path $out 'survey.json'
 $answersFile = if ($AnswersPath) { [IO.Path]::GetFullPath($AnswersPath) } else { Join-Path $out 'answers.json' }
 
+function Get-PcokRegValue {
+    param([string]$Path, [string]$Name)
+    $item = Get-ItemProperty -Path $Path -Name $Name -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return $null }
+    $property = $item.PSObject.Properties[$Name]
+    if ($null -eq $property) { return $null }
+    return $property.Value
+}
+
 function Get-PcokTopApp {
     Get-Process | Group-Object Name | ForEach-Object {
         $sum = ($_.Group | Measure-Object WorkingSet64 -Sum).Sum
@@ -136,7 +145,7 @@ foreach ($name in @($answers.disableStartup)) {
     }
     $sub = if ($entry.location -match 'Run32') { 'HKCU:Run32' } else { 'HKCU:Run' }
     $approvedKey = $approvedPaths[$sub]
-    $existing = (Get-ItemProperty -Path $approvedKey -Name $name -ErrorAction SilentlyContinue).$name
+    $existing = Get-PcokRegValue -Path $approvedKey -Name $name
     if ($null -eq $existing) {
         $bytes = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     }
@@ -152,7 +161,7 @@ if ($null -ne $answers.gpuPreference) {
     $gpuKey = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
     foreach ($exe in @($answers.gpuPreference)) {
         if ([string]::IsNullOrWhiteSpace($exe)) { continue }
-        $existing = (Get-ItemProperty -Path $gpuKey -Name $exe -ErrorAction SilentlyContinue).$exe
+        $existing = Get-PcokRegValue -Path $gpuKey -Name $exe
         if ($null -eq $existing) { $existing = '' }
         if ($existing -notmatch 'GpuPreference=2') {
             $new = if ($existing) { 'GpuPreference=2;' + $existing } else { 'GpuPreference=2;' }
