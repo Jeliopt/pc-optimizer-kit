@@ -4,9 +4,11 @@
   "tag": "v0.1.0",
   "phase": "core-read-only",
   "branch": "feat/core",
-  "head": "7b91005",
+  "head": "58277c6",
   "updatedAt": "2026-11-29",
-  "stateNote": "Snapshot after the read-only pilot. If HEAD differs, trust `git log --oneline -3` and the newest reports folder.",
+  "stateNote": "Snapshot after the cheap wrapper/handoff commit. If HEAD differs, trust `git log --oneline -3` and the newest reports folder.",
+  "phase2": "not implemented",
+  "phase3": "not implemented",
   "completedTasks": [
     "1-scaffold",
     "2-hardware-audit",
@@ -19,7 +21,8 @@
     "9-agents-contract",
     "10-bilingual-docs",
     "11-ci-and-no-destructive-guard",
-    "12-read-only-pilot"
+    "12-read-only-pilot",
+    "13-cheap-wrapper-and-handoff"
   ],
   "pendingTasks": [],
   "cheapWrapper": "scripts/Invoke-CheapAudit.ps1",
@@ -64,7 +67,7 @@
       "Startup blocked: Discord, Steam, Riot Client, Medal",
       "Medal restarted to free RAM"
     ],
-    "rollback": "apb-rollback/rollback.ps1",
+    "rollback": "../apb-rollback/rollback.ps1 (local pilot context, outside kit)",
     "spotifastTest": {
       "version": "0.17.3",
       "ramIdleMb": 195,
@@ -74,5 +77,5 @@
       "status": "pending Spotify Client ID login and playback measurement"
     }
   },
-  "next": "Run the cheap wrapper on a target PC, read the ~30-line summary, and ask before any Phase 2 change."
+  "next": "Final review; then run the cheap wrapper on a target PC and read only its summary. Phase 2/3 are not implemented."
 }

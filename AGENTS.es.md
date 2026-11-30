@@ -8,6 +8,8 @@ Este es el contrato canónico para cualquier agente de IA (o técnico) que opere
 
 **Alcance de la Fase 1:** solo lectura. Esta fase únicamente lee el estado del equipo y escribe documentación y tests. No cambia el registro, los servicios, la configuración de energía ni las aplicaciones instaladas.
 
+**Ruta barata de solo lectura:** para `scripts/Invoke-CheapAudit.ps1`, un agente puede leer `CHEAP-AGENT.md` + `STATE.json`, ejecutar el wrapper y usar solo el resumen de stdout. Es la única excepción a "leer el diseño primero"; lea `docs/design.md` antes de cualquier cambio de Fase 2.
+
 ## Misión
 
 Mejorar la estabilidad, la temperatura y el rendimiento de una laptop gaming con Windows sin sacrificar la seguridad, la reversibilidad ni la evidencia. Prioridades, en orden: primero estabilidad y temperatura; después rendimiento y limpieza del sistema.
@@ -91,6 +93,8 @@ Estándar de evidencia: Mida antes/después; 3 corridas sintéticas + 2 de juego
 ## Política de herramientas
 
 Solo herramientas oficiales, con versión, URL oficial y SHA256 registrados en `tools/tools.json`. No se guardan binarios de terceros en el repositorio. Si falta una herramienta, muestre la URL oficial y el SHA256; nunca instale en silencio. Verifique el hash antes de ejecutar.
+
+Las utilidades ya instaladas y firmadas del sistema/fabricante usadas en solo lectura (`powercfg`, `nvidia-smi`, CIM/WMI) están exentas de la regla de descarga/hash. Nunca las instale ni actualice; prefiera la copia firmada del sistema.
 
 ## Política de reemplazo de apps
 

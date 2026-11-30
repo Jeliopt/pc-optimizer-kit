@@ -52,7 +52,7 @@ Describe 'Windows state audit' {
                 Name     = 'Discord'
                 Command  = 'C:\Discord\Discord.exe'
                 Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ Discord = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -67,7 +67,7 @@ Describe 'Windows state audit' {
                 Name     = 'Steam'
                 Command  = 'C:\Steam\steam.exe'
                 Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ Steam = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -79,7 +79,7 @@ Describe 'Windows state audit' {
                 Name     = 'Medal'
                 Command  = 'C:\Medal\Medal.exe'
                 Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ SomethingElse = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -103,7 +103,7 @@ Describe 'Windows state audit' {
                 Name     = 'Mystery'
                 Command  = 'C:\Mystery\mystery.exe'
                 Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ Mystery = [byte[]](7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -117,7 +117,7 @@ Describe 'Windows state audit' {
                 Name     = 'Discord'
                 Command  = '"' + $lowerProfile + '\AppData\Local\Discord\Discord.exe" --start'
                 Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{ Discord = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -131,8 +131,8 @@ Describe 'Windows state audit' {
             $sibling = $profile + '2\app.exe'
             $real = $profile + '\AppData\Roaming\App\app.exe'
             $script:Cim['Win32_StartupCommand'] = @(
-                [pscustomobject]@{ Name = 'SiblingApp'; Command = '"' + $sibling + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'abydi' }
-                [pscustomobject]@{ Name = 'RealApp'; Command = '"' + $real + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'abydi' }
+                [pscustomobject]@{ Name = 'SiblingApp'; Command = '"' + $sibling + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'testuser' }
+                [pscustomobject]@{ Name = 'RealApp'; Command = '"' + $real + '"'; Location = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; User = 'testuser' }
             )
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'] =
                 [pscustomobject]@{
@@ -149,7 +149,7 @@ Describe 'Windows state audit' {
                 Name     = 'Foo'
                 Command  = 'C:\Foo\foo.exe'
                 Location = 'Startup'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
                 [pscustomobject]@{ Foo = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -173,7 +173,7 @@ Describe 'Windows state audit' {
                 Name     = 'Foo'
                 Command  = 'C:\Foo\foo.exe'
                 Location = 'Startup'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
                 [pscustomobject]@{ 'Foo.lnk' = [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
@@ -185,7 +185,7 @@ Describe 'Windows state audit' {
                 Name     = 'Foo.lnk'
                 Command  = 'C:\Foo\foo.exe'
                 Location = 'Startup'
-                User     = 'abydi'
+                User     = 'testuser'
             }
             $script:ItemProps['HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'] =
                 [pscustomobject]@{ Foo = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }

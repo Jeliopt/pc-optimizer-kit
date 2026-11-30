@@ -6,7 +6,9 @@ This is the canonical contract for any AI agent (or technician) operating this k
 
 **Environment:** Windows 10 21H2+ / Windows 11, PowerShell 5.1+. No external runtime modules, no third-party binaries in the repo.
 
-**Phase 1 scope:** read-only. This phase only reads machine state and writes docs and tests. It does not change the registry, services, power settings, or installed apps.
+**Phase 1 scope:** read-only. This phase only reads machine state and writes reports, docs and tests. It does not change the registry, services, power settings, or installed apps.
+
+**Cheap read-only path:** for `scripts/Invoke-CheapAudit.ps1`, an agent may read `CHEAP-AGENT.md` + `STATE.json`, run the wrapper, and use only its stdout summary. This is the only exception to "read the design first"; read `docs/design.md` before any Phase 2 change.
 
 ## Mission
 
@@ -91,6 +93,8 @@ Evidence standard: Measure before/after; 3 synthetic + 2 game runs; >5% variance
 ## Tool Policy
 
 Only official tools, with version, official URL and SHA256 recorded in `tools/tools.json`. No third-party binaries are stored in the repo. If a tool is missing, show the official URL and SHA256; never install silently. Verify the hash before execution.
+
+Already-installed, signed OS/vendor utilities used read-only (`powercfg`, `nvidia-smi`, CIM/WMI) are exempt from the download/hash rule. Never install or update them; prefer the signed system copy.
 
 ## App Replacement Policy
 
